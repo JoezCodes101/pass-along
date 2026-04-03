@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pass It On</title>
+  <style>
+    :root {
+      --bg: #eef1f6;
+      --text: #172033;
+      --muted: #667189;
+      --accent: #2f80ff;
+      --accent-2: #6f5cff;
+      --success: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --canvas-bg: #fcfcfd;
+      --border: rgba(255,255,255,0.42);
+      --line: rgba(22, 28, 45, 0.08);
+      --glass: rgba(224,228,234,0.52);
+      --glass-strong: rgba(255,255,255,0.70);
+      --shadow: 0 18px 46px rgba(35, 48, 78, 0.14);
+      --shadow-soft: 0 10px 28px rgba(35, 48, 78, 0.10);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --toolbar-size: 92px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(111,92,255,0.08), transparent 30%),
+        radial-gradient(circle at top right, rgba(47,128,255,0.09), transparent 24%),
+        radial-gradient(circle at 50% 120%, rgba(241,243,247,0.72), transparent 32%),
+        linear-gradient(180deg, #e9edf3 0%, #dfe5ec 100%);
+      overflow-x: hidden;
+      overflow-y: hidden;
+      position: relative;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: -12%;
+      pointer-events: none;
+      z-index: -1;
+      opacity: 0.35;
+      filter: blur(28px);
+      will-change: transform;
+    }
+
+    body::before {
+      background:
+        radial-gradient(circle at 24% 28%, rgba(138,121,234,0.14), transparent 22%),
+        radial-gradient(circle at 74% 34%, rgba(92,143,230,0.12), transparent 18%);
+      animation: ambientDriftA 24s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      background:
+        radial-gradient(circle at 64% 72%, rgba(255,255,255,0.28), transparent 20%),
+        radial-gradient(circle at 36% 78%, rgba(92,143,230,0.08), transparent 16%);
+      animation: ambientDriftB 30s ease-in-out infinite alternate;
+    }
+
+    body.panel-open { overflow: hidden; }
+    body.panel-open canvas { pointer-events: none; }
+
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    *::-webkit-scrollbar-thumb {
+      background: rgba(79, 97, 128, 0.22);
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: var(--toolbar-size) minmax(0, 1fr);
+      gap: 16px;
+      height: 100%;
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(241,243,247,0.72), rgba(224,228,234,0.52));
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-radius: var(--radius-xl);
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+      transition: transform 220ms ease, box-shadow 220ms ease;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+    }
+
+    .tool-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .tool-btn,
+    .ghost-btn,
+    .secondary-btn,
+    .primary-btn,
+    .chip,
+    .size-pill,
+    .icon-btn,
+    summary {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+    }
+
+    .tool-btn {
+      width: 100%;
+      height: 48px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.66);
+      border: 1px solid rgba(241,243,247,0.72);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.66), 0 8px 18px rgba(35,48,78,0.08);
+      display: grid;
+      place-items: center;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .tool-btn:hover,
+    .ghost-btn:hover,
+    .secondary-btn:hover,
+    .primary-btn:hover,
+    .icon-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 22px rgba(31,41,55,0.10);
+    }
+
+    .tool-btn.active {
+      background: linear-gradient(135deg, rgba(47,128,255,0.18), rgba(111,92,255,0.18));
+      border-color: rgba(47,128,255,0.34);
+      color: #2457ce;
+    }
+
+    .tool-btn svg { width: 24px; height: 24px; }
+    .tool-btn[data-tool="fill"] svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 24;
+    }
+
+    .palette {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    .swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.9);
+      box-shadow: 0 6px 16px rgba(17,24,39,0.15);
+      cursor: pointer;
+      transition: transform 140ms ease, box-shadow 140ms ease;
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .swatch:hover { transform: translateY(-1px); }
+    .swatch.active::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border: 2px solid rgba(47,128,255,0.6);
+      border-radius: 999px;
+    }
+
+    .toolbar-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .topbar {
+      min-height: 58px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: riseIn 220ms ease;
+    }
+
+    .brandline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      box-shadow: 0 10px 24px rgba(47,128,255,0.28);
+      flex: 0 0 auto;
+    }
+
+    .brandline h1 {
+      margin: 0;
+      font-size: 1.04rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    .chip,
+    .size-pill,
+    .icon-btn {
+      border-radius: 999px;
+      padding: 9px 12px;
+      background: rgba(255,255,255,0.58);
+      border: 1px solid rgba(224,228,234,0.52);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 8px 16px rgba(35,48,78,0.06);
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .size-pill strong { color: var(--text); }
+    .size-pill.ok { color: var(--success); }
+    .size-pill.warn { color: var(--warn); }
+    .size-pill.over { color: var(--danger); }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+      animation: riseIn 240ms ease;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: min(100%, calc(100dvh - 180px), 1200px);
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(180deg, rgba(255,255,255,0.90), rgba(249,250,252,0.76));
+      border: 1px solid rgba(255,255,255,0.62);
+      border-radius: 30px;
+      box-shadow: inset 0 1px 0 rgba(241,243,247,0.72), 0 22px 52px rgba(31,41,55,0.14);
+      overflow: hidden;
+      transform: translateZ(0);
+    }
+
+    .canvas-head {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 48px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.42));
+      border-bottom: 1px solid rgba(22,28,45,0.05);
+      z-index: 5;
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .board-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: #506079;
+      background: rgba(255,255,255,0.70);
+      border: 1px solid rgba(255,255,255,0.5);
+      box-shadow: 0 8px 14px rgba(35,48,78,0.06);
+      max-width: 48%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 0 4px rgba(47,128,255,0.12);
+      flex: 0 0 auto;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      background: var(--canvas-bg);
+    }
+
+    .secondary-btn,
+    .primary-btn,
+    .ghost-btn {
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-weight: 600;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 14px 30px rgba(47,128,255,0.24);
+    }
+
+    .secondary-btn,
+    .ghost-btn {
+      background: rgba(255,255,255,0.62);
+      border: 1px solid rgba(241,243,247,0.72);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.64), 0 8px 18px rgba(35,48,78,0.06);
+    }
+
+    .ghost-btn { color: var(--muted); }
+
+    .side-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.24);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 220ms ease, visibility 220ms ease;
+      z-index: 88;
+    }
+
+    body.panel-open .side-overlay {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .side-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      bottom: 16px;
+      width: min(360px, calc(100vw - 32px));
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 90;
+      transform: translateX(calc(100% + 22px));
+      transition: transform 240ms ease;
+      overflow: hidden;
+    }
+
+    body.panel-open .side-panel {
+      transform: translateX(0);
+    }
+
+    .panel-scroll {
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .range-wrap {
+      display: grid;
+      gap: 8px;
+    }
+
+    .panel-block {
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel-block h3 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .actions-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .actions-grid #clearBtn,
+    .actions-grid #exportBtn,
+    .actions-grid #importBtn {
+      grid-column: span 2;
+    }
+
+    .sound-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+
+    .sound-icon-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      flex: 0 0 auto;
+    }
+
+    .sound-icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .sound-icon-btn svg[hidden] {
+      display: none !important;
+    }
+
+    .sound-inline {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sound-inline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.2;
+      padding: 0 2px;
+    }
+
+    .sound-inline-top strong {
+      color: var(--text);
+    }
+
+    .sound-inline input[type="range"] {
+      width: 100%;
+      height: 4px;
+      opacity: 0.82;
+    }
+
+
+    .note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .stats {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stat-card {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.54);
+      border: 1px solid rgba(255,255,255,0.58);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.62), 0 10px 22px rgba(35,48,78,0.05);
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .bar {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(17,24,39,0.07);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      transition: width 180ms ease;
+    }
+
+    .hint-list {
+      display: grid;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .hint-list strong { color: var(--text); }
+
+    .drawer,
+    .share-dialog {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 160;
+      padding: 16px;
+    }
+
+    .drawer.open,
+    .share-dialog.open { display: flex; }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15,23,42,0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .drawer-card,
+    .share-card {
+      position: relative;
+      width: min(920px, calc(100vw - 20px));
+      max-height: min(84vh, 900px);
+      overflow: auto;
+      padding: 20px;
+      border-radius: 28px;
+      background: rgba(250,251,255,0.96);
+      box-shadow: 0 20px 60px rgba(15,23,42,0.24);
+      border: 1px solid rgba(241,243,247,0.72);
+      z-index: 1;
+      animation: riseIn 180ms ease;
+    }
+
+    .share-card {
+      width: min(560px, calc(100vw - 24px));
+      max-height: none;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .drawer-head h3,
+    .share-card h3 { margin: 0; font-size: 1.12rem; }
+
+    .drawer-head p,
+    .share-card p { margin: 6px 0 0; color: var(--muted); line-height: 1.55; }
+
+    .legal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .legal-card {
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(22,28,45,0.06);
+      box-shadow: 0 12px 30px rgba(15,23,42,0.05);
+    }
+
+    .legal-card h4 { margin: 0 0 10px; font-size: 0.98rem; }
+    .legal-card p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 0.92rem; }
+
+    .share-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(22,28,45,0.10);
+      background: white;
+      font: inherit;
+      color: var(--text);
+      margin-top: 12px;
+    }
+
+    .share-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .toast {
+      pointer-events: none;
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 20px);
+      background: rgba(17,24,39,0.92);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 999px;
+      box-shadow: 0 20px 50px rgba(17,24,39,0.26);
+      font-size: 0.92rem;
+      opacity: 0;
+      transition: 180ms ease;
+      z-index: 300;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes ambientDriftA {
+      from { transform: translate3d(-1.2%, -0.8%, 0) scale(1); }
+      to { transform: translate3d(1.5%, 1.1%, 0) scale(1.04); }
+    }
+
+    @keyframes ambientDriftB {
+      from { transform: translate3d(1%, 0.6%, 0) scale(1.01); }
+      to { transform: translate3d(-1.4%, -1%, 0) scale(1.05); }
+    }
+
+    @media (max-width: 1024px) {
+      body { overflow-y: auto; }
+      .shell {
+        height: auto;
+        min-height: 100%;
+      }
+      .workspace { padding: 12px; }
+      .canvas-wrap {
+        width: min(100%, calc(100dvh - 220px));
+      }
+      .side-panel {
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+      }
+    }
+
+    @media (max-width: 840px) {
+      body { overflow-y: auto; }
+      .shell {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 100%;
+        padding: 12px;
+        padding-bottom: 112px;
+      }
+      .left {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 70;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 24px;
+      }
+      .stack {
+        flex: 1;
+        min-width: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .stack > div { min-width: 0; }
+      .stack .section-label { display: none; }
+      .tool-grid {
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+      }
+      .palette {
+        grid-auto-flow: column;
+        justify-content: start;
+        overflow-x: auto;
+        overflow-y: hidden;
+        width: 100%;
+      }
+      .toolbar-footer {
+        margin-top: 0;
+        flex-direction: row;
+        gap: 8px;
+      }
+      .main {
+        gap: 12px;
+      }
+      .workspace {
+        padding: 10px;
+      }
+      .canvas-wrap {
+        width: min(100%, calc(100dvh - 260px));
+      }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .status-row {
+        justify-content: flex-start;
+      }
+      .board-tag { max-width: 58%; }
+      .legal-grid { grid-template-columns: 1fr; }
+      .side-panel {
+        width: calc(100vw - 24px);
+        right: 12px;
+        left: 12px;
+        top: calc(12px + env(safe-area-inset-top));
+        bottom: 12px;
+        height: calc(100dvh - (24px + env(safe-area-inset-top)));
+      }
+    }
+  
+    /* --- v2.6.2: Fix mute icon vertical centering --- */
+    .sound-icon-btn {
+      display: grid;
+      place-items: center;
+    }
+    .sound-icon-btn > span {
+      display: inline-grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      line-height: 0;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="side-overlay" id="sideOverlay"></div>
+
+  <div class="shell">
+    <aside class="glass left">
+      <div class="stack">
+        <div>
+          <div class="section-label"><span>Tools</span></div>
+          <div class="tool-grid" id="toolGrid"></div>
+        </div>
+        <div>
+          <div class="section-label"><span>Palette</span></div>
+          <div class="palette" id="palette"></div>
+        </div>
+      </div>
+      <div class="toolbar-footer"></div>
+    </aside>
+
+    <main class="main">
+      <div class="glass topbar">
+        <div class="brandline">
+          <div class="logo">P</div>
+          <h1>Pass It On</h1>
+        </div>
+        <div class="status-row">
+          <span class="chip" id="boardModePill">New board</span>
+          <span class="size-pill ok" id="sizePill"><strong>0%</strong> budget</span>
+          <button class="icon-btn" id="panelOpenBtnTop" aria-label="Open board panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            <span>Panel</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass workspace">
+        <div class="canvas-wrap">
+          <div class="canvas-head">
+            <div class="board-tag"><span class="dot"></span><span id="boardTagText">Blank board</span></div>
+            <div class="board-tag" id="toolTag">Brush · 4 px</div>
+          </div>
+          <canvas id="board" width="1000" height="1000"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <aside class="glass side-panel" id="sidePanel" aria-hidden="true">
+    <div class="section-label">
+      <span>Board panel</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        
+        <button class="ghost-btn" id="panelCloseBtn">Close</button>
+      </div>
+    </div>
+    <div class="panel-scroll">
+      <div class="field panel-block">
+        <h3>Board controls</h3>
+        <button class="primary-btn" id="shareBtn">Share board link</button>
+        <div class="field range-wrap">
+          <label for="sizeRange">Brush size <strong id="sizeValue">4 px</strong></label>
+          <input type="range" id="sizeRange" min="1" max="28" step="1" value="4" />
+        </div>
+        <div class="actions actions-grid">
+          <button class="secondary-btn" id="undoBtn">Undo</button>
+          <button class="secondary-btn" id="redoBtn">Redo</button>
+          <button class="secondary-btn" id="clearBtn">Clear</button>
+          <button class="secondary-btn" id="exportBtn">Export</button>
+          <button class="secondary-btn" id="importBtn">Import</button>
+        </div>
+        <input type="file" id="fileInput" accept=".pio,.json,application/json" hidden />
+      </div>
+
+      
+
+<div class="field panel-block">
+  <h3>Sound</h3>
+
+  <div class="sound-row">
+    <button id="musicMuteBtn" class="ghost-btn sound-icon-btn" aria-label="Toggle music" title="Toggle music"><span id="musicIconSlot"></span></button>
+    <div class="sound-inline">
+      <div class="sound-inline-top"><span>Music</span><strong id="ambVolLabel">50</strong></div>
+      <input type="range" id="ambVolRange" min="1" max="100" step="1" value="50" aria-label="Music volume">
+    </div>
+  </div>
+
+  <div class="sound-row">
+    <button id="sfxMuteBtn" class="ghost-btn sound-icon-btn" aria-label="Toggle sound effects" title="Toggle sound effects"><span id="sfxIconSlot"></span></button>
+    <div class="sound-inline">
+      <div class="sound-inline-top"><span>SFX</span><strong id="uiVolLabel">50</strong></div>
+      <input type="range" id="uiVolRange" min="1" max="100" step="1" value="50" aria-label="SFX volume">
+    </div>
+  </div>
+
+  <p class="note">Use the speaker buttons to mute or unmute Music and SFX.</p>
+</div>
+
+
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-top"><span>Link scarcity</span><strong id="budgetLabel">0 / 48,000</strong></div>
+          <div class="bar"><span id="budgetBar"></span></div>
+          <p class="note" id="budgetNote">Your board is compact and easy to pass along.</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top"><span>Board history</span><strong id="opsLabel">0 actions</strong></div>
+          <p class="note">Each share creates a new version of this board.</p>
+        </div>
+      </div>
+
+      <div class="field panel-block">
+        <h3>About</h3>
+        <div class="hint-list">
+          <div><strong>Pass it along:</strong> open a link, add your mark, then share a new version.</div>
+          <div><strong>No accounts:</strong> this board is shared directly by link.</div>
+          <div><strong>Lightweight by design:</strong> the app stores drawing actions, not pixels.</div>
+        </div>
+        <button class="ghost-btn" id="legalOpenBtn">Info</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="drawer" id="legalDrawer" aria-hidden="true">
+    <div class="overlay" id="legalOverlay"></div>
+    <div class="drawer-card">
+      <div class="drawer-head">
+        <div>
+          <h3>Info, use, and legal notes</h3>
+          <p>A simple overview of how this app works, what shared links do, and what to keep in mind when using it.</p>
+        </div>
+        <button class="ghost-btn" id="legalCloseBtn">Close</button>
+      </div>
+      <div class="legal-grid">
+        <div class="legal-card">
+          <h4>What this app is</h4>
+          <p>Pass It On is a no-account drawing board. The board is stored in the shared link itself, so opening a link loads that version in your browser and lets you continue from there.</p>
+        </div>
+        <div class="legal-card">
+          <h4>Content responsibility</h4>
+          <p>Everything added to a board comes from the person using it. Please do not use this app to create or share unlawful, infringing, harassing, obscene, or otherwise harmful content.</p>
+        </div>
+        <div class="legal-card">
+          <h4>Privacy posture</h4>
+          <p>Board content is handled in your browser and stored in the shared link or an exported project file. Anyone you send a board link to can usually view it and continue editing from that version.</p>
+        </div>
+        <div class="legal-card">
+          <h4>Availability and limits</h4>
+          <p>Shared links work best while a board stays small enough for normal browser URL limits. If a board gets too large, use Export to save it as a file instead of relying on a link.</p>
+        </div>
+        <div class="legal-card">
+          <h4>Moderation reality</h4>
+          <p>Because this app is account-free and link-driven, moderation options are limited. Treat shared links like something you pass directly to people rather than something meant for a public gallery.</p>
+        </div>
+        <div class="legal-card">
+          <h4>Launch reminder</h4>
+          <p>If you are using a public copy of this app, shared content may still have limits, risks, and responsibilities. Use care with what you share and who you share it with.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="share-dialog" id="shareDialog" aria-hidden="true">
+    <div class="overlay" id="shareOverlay"></div>
+    <div class="share-card">
+      <h3>Share board link</h3>
+      <p id="shareStatusText">Your link is ready.</p>
+      <input class="share-input" id="shareInput" type="text" readonly />
+      <div class="share-actions">
+        <button class="primary-btn" id="copyShareBtn">Copy link</button>
+        <button class="secondary-btn" id="closeShareBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MAX_HASH_BUDGET = 48000;
+    const BG_COLOR = '#fcfcfd';
+    const CANVAS_W = 1000;
+    const CANVAS_H = 1000;
+    const palette = ['#1d2433','#f8fafc','#ef4444','#f59e0b','#eab308','#22c55e','#0ea5e9','#8b5cf6','#ec4899'];
+    const tools = [
+      { id: 'brush', label: 'Brush', icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/></svg>' },
+      { id: 'line', label: 'Line', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20L20 4"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>' },
+      { id: 'rect', label: 'Rectangle', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="2"/></svg>' },
+      { id: 'fill', label: 'Fill', icon: `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M416 340c-10 12-44 45-44 75 0 25 20 45 44 45s44-20 44-45c0-30-34-63-44-75z"/>
+  <path d="M380 285L160 65a32 32 0 0 0-45 0l-5 5a32 32 0 0 0 0 45l50 50 55-55L60 265a24 24 0 0 0 0 34l130 125a24 24 0 0 0 34 0c36-35 112-108 120-116 6-6 17-7 27-7h3"/>
+</svg>` },
+      { id: 'circle', label: 'Circle', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>' }
+    ];
+
+    const state = {
+      tool: 'brush',
+      colorIndex: 0,
+      size: 4,
+      ops: [],
+      redo: [],
+      drawing: false,
+      draft: null,
+      pointerId: null,
+      loadedFromHash: false,
+    };
+
+    const board = document.getElementById('board');
+    const ctx = board.getContext('2d');
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const toolGrid = document.getElementById('toolGrid');
+    const paletteEl = document.getElementById('palette');
+    const sizeRange = document.getElementById('sizeRange');
+    const sizeValue = document.getElementById('sizeValue');
+    const toolTag = document.getElementById('toolTag');
+    const boardTagText = document.getElementById('boardTagText');
+    const boardModePill = document.getElementById('boardModePill');
+    const sizePill = document.getElementById('sizePill');
+    const budgetLabel = document.getElementById('budgetLabel');
+    const budgetBar = document.getElementById('budgetBar');
+    const budgetNote = document.getElementById('budgetNote');
+    const opsLabel = document.getElementById('opsLabel');
+    const toast = document.getElementById('toast');
+    const legalDrawer = document.getElementById('legalDrawer');
+    const fileInput = document.getElementById('fileInput');
+    const shareDialog = document.getElementById('shareDialog');
+    const shareInput = document.getElementById('shareInput');
+    const shareStatusText = document.getElementById('shareStatusText');
+    const sidePanel = document.getElementById('sidePanel');
+    const sideOverlay = document.getElementById('sideOverlay');
+
+    function toastMsg(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function b64UrlEncode(bytes) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    function b64UrlDecode(str) {
+      const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
+      const normalized = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+      const binary = atob(normalized);
+      const out = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+      return out;
+    }
+
+    async function deflateBytes(bytes) {
+      if (typeof CompressionStream === 'undefined') throw new Error('Compression not supported.');
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+      const buffer = await new Response(stream).arrayBuffer();
+      return new Uint8Array(buffer);
+    }
+
+    async function inflateBytes(bytes) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('Decompression not supported.');
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+      const buffer = await new Response(stream).arrayBuffer();
+      return new Uint8Array(buffer);
+    }
+
+    async function compressText(text) {
+      const bytes = new TextEncoder().encode(text);
+      try {
+        const compressed = await deflateBytes(bytes);
+        if (compressed.length < bytes.length) {
+          return 'def:' + b64UrlEncode(compressed);
+        }
+      } catch (err) {}
+      return 'raw:' + b64UrlEncode(bytes);
+    }
+
+    async function decompressText(token) {
+      const [mode, payload] = token.split(':');
+      if (!payload) throw new Error('Malformed shared board data.');
+      const bytes = b64UrlDecode(payload);
+      if (mode === 'raw') return new TextDecoder().decode(bytes);
+      if (mode === 'def') {
+        const inflated = await inflateBytes(bytes);
+        return new TextDecoder().decode(inflated);
+      }
+      throw new Error('Unsupported board link format.');
+    }
+
+    function roundNum(n) { return Math.round(n); }
+
+    function hexToRgba(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function pointDistance(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      return Math.hypot(dx, dy);
+    }
+
+    function pointLineDistance(point, start, end) {
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      if (dx === 0 && dy === 0) return pointDistance(point, start);
+      const t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy);
+      const clamped = Math.max(0, Math.min(1, t));
+      const proj = { x: start.x + dx * clamped, y: start.y + dy * clamped };
+      return pointDistance(point, proj);
+    }
+
+    function simplifyStroke(points, tolerance) {
+      if (!Array.isArray(points) || points.length <= 2) return points ? points.slice() : [];
+      const lastIndex = points.length - 1;
+      const keep = new Uint8Array(points.length);
+      keep[0] = 1;
+      keep[lastIndex] = 1;
+
+      function simplifySection(startIndex, endIndex) {
+        if (endIndex <= startIndex + 1) return;
+        let maxDist = 0;
+        let splitIndex = -1;
+        const start = points[startIndex];
+        const end = points[endIndex];
+
+        for (let i = startIndex + 1; i < endIndex; i++) {
+          const dist = pointLineDistance(points[i], start, end);
+          if (dist > maxDist) {
+            maxDist = dist;
+            splitIndex = i;
+          }
+        }
+
+        if (splitIndex !== -1 && maxDist > tolerance) {
+          keep[splitIndex] = 1;
+          simplifySection(startIndex, splitIndex);
+          simplifySection(splitIndex, endIndex);
+        }
+      }
+
+      simplifySection(0, lastIndex);
+
+      const simplified = [];
+      for (let i = 0; i < points.length; i++) {
+        if (keep[i]) simplified.push(points[i]);
+      }
+      return simplified.length ? simplified : [points[0], points[lastIndex]];
+    }
+
+    function getStrokeTolerance(size) {
+      return Math.max(0.6, Math.min(2.2, size * 0.22));
+    }
+
+    function getCanvasPoint(evt) {
+      const rect = board.getBoundingClientRect();
+      const x = ((evt.clientX - rect.left) / rect.width) * CANVAS_W;
+      const y = ((evt.clientY - rect.top) / rect.height) * CANVAS_H;
+      return { x: Math.max(0, Math.min(CANVAS_W, roundNum(x))), y: Math.max(0, Math.min(CANVAS_H, roundNum(y))) };
+    }
+
+    function rectFromPoints(a, b) {
+      const x = Math.min(a.x, b.x);
+      const y = Math.min(a.y, b.y);
+      return { x, y, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+    }
+
+    function ellipseFromPoints(a, b) {
+      const x = Math.min(a.x, b.x);
+      const y = Math.min(a.y, b.y);
+      const w = Math.abs(a.x - b.x);
+      const h = Math.abs(a.y - b.y);
+      return { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2 };
+    }
+
+    function performFill(op) {
+      const width = board.width;
+      const height = board.height;
+      const img = ctx.getImageData(0, 0, width, height);
+      const data = img.data;
+      const startIndex = (op.y * width + op.x) * 4;
+      const targetR = data[startIndex];
+      const targetG = data[startIndex + 1];
+      const targetB = data[startIndex + 2];
+      const targetA = data[startIndex + 3];
+
+      const fillColor = hexToRgba(palette[op.c]);
+      const fillR = fillColor[0];
+      const fillG = fillColor[1];
+      const fillB = fillColor[2];
+      const fillA = 255;
+
+      if (
+        targetR === fillR &&
+        targetG === fillG &&
+        targetB === fillB &&
+        targetA === fillA
+      ) {
+        return false;
+      }
+
+      function match(i) {
+        return data[i] === targetR &&
+               data[i + 1] === targetG &&
+               data[i + 2] === targetB &&
+               data[i + 3] === targetA;
+      }
+
+      function set(i) {
+        data[i] = fillR;
+        data[i + 1] = fillG;
+        data[i + 2] = fillB;
+        data[i + 3] = fillA;
+      }
+
+      const stack = [op.x, op.y];
+      set(startIndex);
+
+      while (stack.length) {
+        const y = stack.pop();
+        const x = stack.pop();
+
+        if (x > 0) {
+          const leftIndex = (y * width + (x - 1)) * 4;
+          if (match(leftIndex)) {
+            set(leftIndex);
+            stack.push(x - 1, y);
+          }
+        }
+
+        if (x < width - 1) {
+          const rightIndex = (y * width + (x + 1)) * 4;
+          if (match(rightIndex)) {
+            set(rightIndex);
+            stack.push(x + 1, y);
+          }
+        }
+
+        if (y > 0) {
+          const upIndex = (((y - 1) * width) + x) * 4;
+          if (match(upIndex)) {
+            set(upIndex);
+            stack.push(x, y - 1);
+          }
+        }
+
+        if (y < height - 1) {
+          const downIndex = (((y + 1) * width) + x) * 4;
+          if (match(downIndex)) {
+            set(downIndex);
+            stack.push(x, y + 1);
+          }
+        }
+      }
+
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+
+    function drawOp(op) {
+      switch (op.t) {
+        case 'f': performFill(op); break;
+        case 's': {
+          const color = palette[op.c] || palette[0];
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = op.z;
+          ctx.beginPath();
+          op.p.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          if (op.p.length === 1) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(op.p[0].x, op.p[0].y, op.z / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.stroke();
+          }
+          ctx.restore();
+          break;
+        }
+        case 'l': {
+          ctx.save();
+          ctx.strokeStyle = palette[op.c] || palette[0];
+          ctx.lineWidth = op.z;
+          ctx.beginPath();
+          ctx.moveTo(op.a.x, op.a.y);
+          ctx.lineTo(op.b.x, op.b.y);
+          ctx.stroke();
+          ctx.restore();
+          break;
+        }
+        case 'r': {
+          ctx.save();
+          ctx.strokeStyle = palette[op.c] || palette[0];
+          ctx.lineWidth = op.z;
+          const { x, y, w, h } = rectFromPoints(op.a, op.b);
+          ctx.strokeRect(x, y, w, h);
+          ctx.restore();
+          break;
+        }
+        case 'o': {
+          ctx.save();
+          ctx.strokeStyle = palette[op.c] || palette[0];
+          ctx.lineWidth = op.z;
+          const { cx, cy, rx, ry } = ellipseFromPoints(op.a, op.b);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          break;
+        }
+        case 'c': {
+          ctx.save();
+          ctx.fillStyle = BG_COLOR;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          ctx.restore();
+          break;
+        }
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.fillStyle = BG_COLOR;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      state.ops.forEach(drawOp);
+      if (state.draft) drawDraft(state.draft);
+      updateUi();
+    }
+
+    function drawDraft(draft) {
+      if (draft.t === 's') {
+        drawOp(draft);
+      } else if (draft.t === 'l' || draft.t === 'r' || draft.t === 'o') {
+        ctx.save();
+        ctx.setLineDash([10, 8]);
+        ctx.globalAlpha = 0.82;
+        drawOp(draft);
+        ctx.restore();
+      }
+    }
+
+    function addOp(op) {
+      state.ops.push(op);
+      state.redo = [];
+      render();
+    }
+
+    function beginDraw(evt) {
+      if (state.tool === 'fill') {
+        const p = getCanvasPoint(evt);
+        const pixel = ctx.getImageData(p.x, p.y, 1, 1).data;
+        const fillColor = hexToRgba(palette[state.colorIndex]);
+        const sameColor =
+          pixel[0] === fillColor[0] &&
+          pixel[1] === fillColor[1] &&
+          pixel[2] === fillColor[2] &&
+          pixel[3] === 255;
+
+        if (!sameColor) {
+          addOp({ t: 'f', x: p.x, y: p.y, c: state.colorIndex });
+        }
+        return;
+      }
+      evt.preventDefault();
+      const point = getCanvasPoint(evt);
+      board.setPointerCapture(evt.pointerId);
+      state.pointerId = evt.pointerId;
+      state.drawing = true;
+
+      if (state.tool === 'brush') {
+        state.draft = { t: 's', c: state.colorIndex, z: state.size, p: [point] };
+      } else if (state.tool === 'line') {
+        state.draft = { t: 'l', c: state.colorIndex, z: state.size, a: point, b: point };
+      } else if (state.tool === 'rect') {
+        state.draft = { t: 'r', c: state.colorIndex, z: state.size, a: point, b: point };
+      } else if (state.tool === 'circle') {
+        state.draft = { t: 'o', c: state.colorIndex, z: state.size, a: point, b: point };
+      }
+      render();
+    }
+
+    function moveDraw(evt) {
+      if (!state.drawing || evt.pointerId !== state.pointerId || !state.draft) return;
+      evt.preventDefault();
+      const point = getCanvasPoint(evt);
+      if (state.draft.t === 's') {
+        const points = state.draft.p;
+        const last = points[points.length - 1];
+        if (!last || pointDistance(last, point) >= Math.max(1.5, state.size * 0.28)) {
+          points.push(point);
+        } else {
+          points[points.length - 1] = point;
+        }
+      } else {
+        state.draft.b = point;
+      }
+      render();
+    }
+
+    function endDraw(evt) {
+      if (!state.drawing || evt.pointerId !== state.pointerId) return;
+      evt.preventDefault();
+      board.releasePointerCapture(evt.pointerId);
+      state.pointerId = null;
+      state.drawing = false;
+      const draft = state.draft;
+      state.draft = null;
+      if (!draft) return render();
+      if (draft.t === 's' && draft.p.length === 0) return render();
+      if (draft.t === 's' && draft.p.length > 2) {
+        draft.p = simplifyStroke(draft.p, getStrokeTolerance(draft.z));
+      }
+      addOp(draft);
+    }
+
+    function toolName(id) {
+      return tools.find(t => t.id === id)?.label || id;
+    }
+
+    function serializeState() {
+      const packedOps = state.ops.map(op => {
+        if (op.t === 's') {
+          const deltas = [];
+          op.p.forEach((pt, idx) => {
+            if (idx === 0) deltas.push(pt.x, pt.y);
+            else deltas.push(pt.x - op.p[idx - 1].x, pt.y - op.p[idx - 1].y);
+          });
+          return ['s', op.c, op.z, deltas];
+        }
+        if (op.t === 'l' || op.t === 'r' || op.t === 'o') return [op.t, op.c, op.z, op.a.x, op.a.y, op.b.x, op.b.y];
+        if (op.t === 'f') return ['f', op.c, op.x, op.y];
+        return ['c'];
+      });
+      return { v: 1, w: CANVAS_W, h: CANVAS_H, p: palette, o: packedOps };
+    }
+
+    function deserializeState(data) {
+      if (!data || data.v !== 1 || !Array.isArray(data.o)) throw new Error('Invalid board file.');
+      if (data.w !== CANVAS_W || data.h !== CANVAS_H) throw new Error('This board uses a different canvas size.');
+
+      const ops = data.o.map(row => {
+        const kind = row[0];
+        if (kind === 's') {
+          const packed = row[3];
+          const points = [];
+          for (let i = 0; i < packed.length; i += 2) {
+            if (i === 0) points.push({ x: packed[i], y: packed[i + 1] });
+            else {
+              const prev = points[points.length - 1];
+              points.push({ x: prev.x + packed[i], y: prev.y + packed[i + 1] });
+            }
+          }
+          return { t: 's', c: row[1], z: row[2], p: points };
+        }
+        if (kind === 'f') {
+          return { t: 'f', c: row[1], x: row[2], y: row[3] };
+        }
+        if (kind === 'l' || kind === 'r' || kind === 'o') {
+          return { t: kind, c: row[1], z: row[2], a: { x: row[3], y: row[4] }, b: { x: row[5], y: row[6] } };
+        }
+        return { t: 'c' };
+      });
+
+      state.ops = ops;
+      state.redo = [];
+      render();
+    }
+
+    let sizeEstimateTimer = null;
+    let sizeEstimateSeq = 0;
+    let lastEstimatedHashLength = 0;
+
+    function applySizeEstimate(roughCompressed) {
+      lastEstimatedHashLength = roughCompressed;
+      const ratio = Math.min(roughCompressed / MAX_HASH_BUDGET, 2);
+      const pct = Math.round(ratio * 100);
+      budgetLabel.textContent = `${roughCompressed.toLocaleString()} / ${MAX_HASH_BUDGET.toLocaleString()}`;
+      budgetBar.style.width = `${Math.min(100, pct)}%`;
+      boardTagText.textContent = state.loadedFromHash ? 'Loaded from shared board' : 'Blank board';
+      boardModePill.textContent = state.loadedFromHash ? 'Loaded from link' : 'New board';
+      sizePill.innerHTML = `<strong>${Math.min(999, pct)}%</strong> budget`;
+      sizePill.className = 'size-pill ' + (pct < 65 ? 'ok' : pct < 100 ? 'warn' : 'over');
+
+      if (pct < 40) budgetNote.textContent = 'Your board is compact and easy to pass along.';
+      else if (pct < 70) budgetNote.textContent = 'Still healthy. A few more additions should fit comfortably.';
+      else if (pct < 100) budgetNote.textContent = 'Scarcity is kicking in. Consider smaller additions or export a file.';
+      else budgetNote.textContent = 'This board is likely too large for a safe share link. Use export instead.';
+    }
+
+    function updateSizeEstimateDisplay() {
+      if (!lastEstimatedHashLength) {
+        const jsonLength = JSON.stringify(serializeState()).length;
+        applySizeEstimate(Math.ceil(jsonLength * 1.03) + 16);
+      }
+
+      if (sizeEstimateTimer) clearTimeout(sizeEstimateTimer);
+      const seq = ++sizeEstimateSeq;
+
+      sizeEstimateTimer = setTimeout(async () => {
+        const json = JSON.stringify(serializeState());
+        const compressed = await compressText(json);
+        if (seq !== sizeEstimateSeq) return;
+        const roughCompressed = ('#b=' + compressed).length;
+        applySizeEstimate(roughCompressed);
+      }, 90);
+    }
+
+    function updateUi() {
+      sizeValue.textContent = `${state.size} px`;
+      toolTag.textContent = state.tool === 'fill' ? 'Fill' : `${toolName(state.tool)} · ${state.size} px`;
+      opsLabel.textContent = `${state.ops.length} actions`;
+
+      [...toolGrid.querySelectorAll('.tool-btn')].forEach(btn => btn.classList.toggle('active', btn.dataset.tool === state.tool));
+      [...paletteEl.querySelectorAll('.swatch')].forEach((el, idx) => el.classList.toggle('active', idx === state.colorIndex));
+
+      updateSizeEstimateDisplay();
+    }
+
+    async function tryCopyText(text) {
+      let copied = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {}
+      }
+
+      if (!copied) {
+        const input = document.createElement('input');
+        input.value = text;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        input.setSelectionRange(0, text.length);
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {}
+        document.body.removeChild(input);
+      }
+
+      return copied;
+    }
+
+    function openShareDialog(url, copied) {
+      closePanel();
+      shareInput.value = url;
+      shareStatusText.textContent = copied
+        ? 'Link copied. You can also copy it manually below.'
+        : 'Your link is ready. Copy it from the field below.';
+      shareDialog.classList.add('open');
+      shareInput.focus();
+      shareInput.select();
+    }
+
+    function closeShareDialog() {
+      shareDialog.classList.remove('open');
+    }
+
+    async function shareBoard() {
+      try {
+        const json = JSON.stringify(serializeState());
+        const compressed = await compressText(json);
+        const hashValue = 'b=' + compressed;
+        const hash = '#' + hashValue;
+
+        if (hash.length > MAX_HASH_BUDGET) {
+          toastMsg('Board is too large for a safe link. Export it instead.');
+          updateSizeEstimateDisplay();
+          openPanel();
+          return;
+        }
+
+        const shareUrl = new URL(window.location.href);
+        shareUrl.hash = hashValue;
+
+        openShareDialog(shareUrl.toString(), false);
+        toastMsg('Board link ready.');
+        render();
+
+        const copied = await tryCopyText(shareUrl.toString());
+        shareStatusText.textContent = copied
+          ? 'Link copied. You can also copy it manually below.'
+          : 'Your link is ready. Copy it from the field below.';
+      } catch (err) {
+        console.error(err);
+        toastMsg('Sharing failed.');
+      }
+    }
+
+    async function loadFromHash() {
+      const hash = location.hash || '';
+      if (!hash.startsWith('#b=')) {
+        state.loadedFromHash = false;
+        render();
+        return;
+      }
+      try {
+        const token = hash.slice(3);
+        const text = await decompressText(token);
+        const parsed = JSON.parse(text);
+        deserializeState(parsed);
+        state.loadedFromHash = true;
+        board.style.opacity = 0;
+        render();
+        requestAnimationFrame(() => {
+          board.style.transition = 'opacity 400ms ease';
+          board.style.opacity = 1;
+        });
+        toastMsg('Shared board loaded. Make your mark.');
+      } catch (err) {
+        console.error(err);
+        toastMsg('Could not open this board link. Starting fresh.');
+        history.replaceState(null, '', location.pathname);
+        state.loadedFromHash = false;
+        state.ops = [];
+        state.redo = [];
+        render();
+      }
+    }
+
+    function exportBoard() {
+      const blob = new Blob([JSON.stringify(serializeState())], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pass-it-on-board.pio';
+      a.click();
+      URL.revokeObjectURL(url);
+      toastMsg('Board exported.');
+    }
+
+    async function importBoard(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        deserializeState(parsed);
+        state.loadedFromHash = false;
+        history.replaceState(null, '', location.pathname);
+        toastMsg('Board imported.');
+      } catch (err) {
+        console.error(err);
+        toastMsg('That file could not be imported.');
+      }
+    }
+
+    function undo() {
+      if (!state.ops.length) return;
+      state.redo.push(state.ops.pop());
+      render();
+    }
+
+    function redo() {
+      if (!state.redo.length) return;
+      state.ops.push(state.redo.pop());
+      render();
+    }
+
+    function clearBoard() {
+      if (!state.ops.length && !location.hash) return;
+      state.ops = [];
+      state.redo = [];
+      state.loadedFromHash = false;
+      history.replaceState(null, '', location.pathname);
+      render();
+      toastMsg('Started fresh.');
+    }
+
+    function openPanel() {
+      document.body.classList.add('panel-open');
+      sidePanel.setAttribute('aria-hidden', 'false');
+    }
+
+    function closePanel() {
+      document.body.classList.remove('panel-open');
+      sidePanel.setAttribute('aria-hidden', 'true');
+    }
+
+    function buildUi() {
+      tools.forEach(tool => {
+        const btn = document.createElement('button');
+        btn.className = 'tool-btn';
+        btn.dataset.tool = tool.id;
+        btn.title = tool.label;
+        btn.innerHTML = tool.icon;
+        btn.addEventListener('click', () => {
+          state.tool = tool.id;
+          render();
+          sfxTool();
+        });
+        toolGrid.appendChild(btn);
+      });
+
+      palette.forEach((color, idx) => {
+        const sw = document.createElement('button');
+        sw.className = 'swatch';
+        sw.style.background = color;
+        sw.title = color;
+        sw.addEventListener('click', () => {
+          state.colorIndex = idx;
+          render();
+          sfxColor();
+        });
+        paletteEl.appendChild(sw);
+      });
+    }
+
+    function bindUi() {
+      sizeRange.addEventListener('input', () => {
+        state.size = Number(sizeRange.value);
+        render();
+      });
+
+      const el_undoBtn = document.getElementById('undoBtn');
+      if (el_undoBtn) el_undoBtn.addEventListener('click', () => { undo(); sfxUndo(); });
+      const el_redoBtn = document.getElementById('redoBtn');
+      if (el_redoBtn) el_redoBtn.addEventListener('click', () => { redo(); sfxButton(); });
+      const el_clearBtn = document.getElementById('clearBtn');
+      if (el_clearBtn) el_clearBtn.addEventListener('click', () => { clearBoard(); sfxClear(); });
+      const el_shareBtn = document.getElementById('shareBtn');
+      if (el_shareBtn) el_shareBtn.addEventListener('click', () => { shareBoard(); sfxShare(); });
+      const el_exportBtn = document.getElementById('exportBtn');
+      if (el_exportBtn) el_exportBtn.addEventListener('click', () => { exportBoard(); sfxButton(); });
+      document.getElementById('importBtn').addEventListener('click', () => { fileInput.click(); sfxButton(); });
+      fileInput.addEventListener('change', e => importBoard(e.target.files[0]));
+
+      
+      const el_panelOpenBtnTop = document.getElementById('panelOpenBtnTop');
+      if (el_panelOpenBtnTop) el_panelOpenBtnTop.addEventListener('click', () => { openPanel(); sfxButton(); });
+      const el_panelCloseBtn = document.getElementById('panelCloseBtn');
+      if (el_panelCloseBtn) el_panelCloseBtn.addEventListener('click', () => { closePanel(); sfxButton(); });
+      sideOverlay.addEventListener('click', closePanel);
+
+      document.getElementById('legalOpenBtn').addEventListener('click', () => { legalDrawer.classList.add('open'); sfxButton(); });
+      document.getElementById('legalCloseBtn').addEventListener('click', () => { legalDrawer.classList.remove('open'); sfxButton(); });
+      document.getElementById('legalOverlay').addEventListener('click', () => legalDrawer.classList.remove('open'));
+
+      document.getElementById('copyShareBtn').addEventListener('click', async () => { sfxButton();
+        const copied = await tryCopyText(shareInput.value);
+        shareStatusText.textContent = copied ? 'Link copied. You can close this and pass it on.' : 'Copy the link manually from the field above.';
+        toastMsg(copied ? 'Link copied.' : 'Copy the link manually.');
+        shareInput.focus();
+        shareInput.select();
+      });
+
+      const el_closeShareBtn = document.getElementById('closeShareBtn');
+      if (el_closeShareBtn) el_closeShareBtn.addEventListener('click', () => { closeShareDialog(); sfxButton(); });
+      const el_shareOverlay = document.getElementById('shareOverlay');
+      if (el_shareOverlay) el_shareOverlay.addEventListener('click', closeShareDialog);
+
+      window.addEventListener('keydown', e => {
+        const mod = e.ctrlKey || e.metaKey;
+        if (mod && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo(); else undo();
+        }
+        if (mod && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        }
+        if (e.key === 'Escape') {
+          legalDrawer.classList.remove('open');
+          closeShareDialog();
+          closePanel();
+        }
+      });
+
+      board.addEventListener('pointerdown', beginDraw);
+      board.addEventListener('pointermove', moveDraw);
+      board.addEventListener('pointerup', endDraw);
+      board.addEventListener('pointercancel', endDraw);
+
+      window.addEventListener('hashchange', loadFromHash);
+    }
+
+    async function init() {
+      buildUi();
+      bindUi();
+      render();
+      await loadFromHash();
+    }
+
+    init();
+  </script>
+
+
+
+
+<script>
+/* --- Pass 3 Sound (structured, corrected mobile-safe) --- */
+let audioCtx;
+let ambientMasterGain = null;
+let ambInterval = null;
+let ambNext = 0;
+let ambientStarted = false;
+let lastSfx = 0;
+let activeAmbientNodes = [];
+let audioUnlocked = false;
+let ambientWasPlayingBeforeHide = false;
+
+const LOOP = 36;
+const OVER = 1.2;
+
+const soundState = {
+  sfxMuted: false,
+  musicMuted: false,
+  uiSaved: 0.10,
+  ambSaved: 0.08,
+};
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (!ambientMasterGain) {
+    ambientMasterGain = audioCtx.createGain();
+    ambientMasterGain.gain.value = soundState.musicMuted ? 0 : soundState.ambSaved;
+    ambientMasterGain.connect(audioCtx.destination);
+  }
+}
+
+function unlockAudio() {
+  ensureAudio();
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  audioUnlocked = true;
+}
+
+document.addEventListener('pointerdown', unlockAudio, { once: true });
+document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+
+function tone(freq, duration, volume = 1, type = 'sine') {
+  if (soundState.sfxMuted) return;
+  ensureAudio();
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  const t = audioCtx.currentTime;
+  if (t - lastSfx < 0.04) return;
+  lastSfx = t;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = type;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(Math.min(soundState.uiSaved * volume, 0.3), t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+  osc.frequency.value = freq;
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(t);
+  osc.stop(t + duration);
+}
+
+function sfxDrawStart() { tone(420, 0.06, 0.45, 'triangle'); }
+function sfxDrawEnd() { tone(300, 0.07, 0.4, 'sine'); }
+function sfxUndo() { tone(260, 0.06, 0.4, 'triangle'); }
+function sfxTool() { tone(500, 0.05, 0.35, 'triangle'); }
+function sfxColor() { tone(680, 0.04, 0.3, 'sine'); }
+function sfxShare() { tone(560, 0.07, 0.65, 'sine'); setTimeout(() => tone(820, 0.09, 0.65, 'sine'), 70); }
+function sfxClear() { tone(380, 0.06, 0.55, 'sine'); setTimeout(() => tone(180, 0.09, 0.55, 'sine'), 50); }
+function sfxButton() { tone(500, 0.045, 0.22, 'triangle'); }
+
+function createReverb() {
+  const delay = audioCtx.createDelay();
+  const feedback = audioCtx.createGain();
+  delay.delayTime.value = 0.25;
+  feedback.gain.value = 0.35;
+  delay.connect(feedback);
+  feedback.connect(delay);
+  return { input: delay, output: delay };
+}
+
+function registerAmbient(node) {
+  activeAmbientNodes.push(node);
+}
+
+function chord(start) {
+  [220, 277, 330].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const sub = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const pan = audioCtx.createStereoPanner();
+    const reverb = createReverb();
+
+    osc.type = 'sine';
+    sub.type = 'sine';
+    pan.pan.value = i === 0 ? -0.2 : (i === 2 ? 0.2 : 0);
+
+    const vol = 0.08;
+
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.5);
+    gain.gain.setValueAtTime(vol, start + LOOP - OVER);
+    gain.gain.linearRampToValueAtTime(0.0001, start + LOOP);
+
+    osc.frequency.setValueAtTime(f, start);
+    sub.frequency.setValueAtTime(f / 2, start);
+
+    osc.connect(gain);
+    sub.connect(gain);
+    gain.connect(pan);
+    pan.connect(reverb.input);
+    reverb.output.connect(ambientMasterGain);
+
+    osc.start(start);
+    sub.start(start);
+    osc.stop(start + LOOP);
+    sub.stop(start + LOOP);
+
+    registerAmbient(osc);
+    registerAmbient(sub);
+  });
+}
+
+const melody = [
+  { t: 1.5, f: 220 }, { t: 4.5, f: 330 }, { t: 7.5, f: 294 }, { t: 10.5, f: 330 },
+  { t: 13.5, f: 220 }, { t: 16.5, f: 277 }, { t: 18.5, f: 294 }, { t: 21.5, f: 330 },
+  { t: 24.5, f: 294 }, { t: 27.5, f: 330 }, { t: 30.0, f: 262 }, { t: 30.4, f: 277 }, { t: 33.5, f: 220 }
+];
+
+function melodyPlay(start) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const reverb = createReverb();
+
+  const vol = 0.16;
+
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.4);
+  gain.gain.setValueAtTime(vol, start + LOOP - OVER);
+  gain.gain.linearRampToValueAtTime(0.0001, start + LOOP);
+
+  osc.frequency.setValueAtTime(melody[0].f, start);
+
+  for (let i = 1; i < melody.length; i++) {
+    const prev = melody[i - 1];
+    const cur = melody[i];
+    const hold = start + cur.t - 0.6;
+    osc.frequency.setValueAtTime(prev.f, hold);
+    osc.frequency.linearRampToValueAtTime(cur.f, start + cur.t + 0.05);
+  }
+
+  osc.connect(gain);
+  gain.connect(reverb.input);
+  reverb.output.connect(ambientMasterGain);
+
+  osc.start(start);
+  osc.stop(start + LOOP);
+
+  registerAmbient(osc);
+}
+
+function scheduleAmbientLoop(start) {
+  chord(start);
+  melodyPlay(start);
+}
+
+function startAmbient() {
+  if (ambientStarted && !ambInterval && activeAmbientNodes.length === 0) {
+    ambientStarted = false;
+  }
+  if (!audioUnlocked || soundState.musicMuted || ambientStarted) return;
+  ensureAudio();
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  ambientMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  ambientMasterGain.gain.setValueAtTime(Math.max(0.0001, ambientMasterGain.gain.value), audioCtx.currentTime);
+  ambientMasterGain.gain.linearRampToValueAtTime(soundState.musicMuted ? 0 : soundState.ambSaved, audioCtx.currentTime + 0.12);
+
+  ambientStarted = true;
+  ambNext = audioCtx.currentTime + 0.1;
+  scheduleAmbientLoop(ambNext);
+  ambInterval = setInterval(() => {
+    ambNext += LOOP - OVER;
+    scheduleAmbientLoop(ambNext);
+  }, (LOOP - OVER) * 1000);
+}
+
+function stopAmbient(fade = true) {
+  clearInterval(ambInterval);
+  ambInterval = null;
+
+  if (!audioCtx) {
+    ambientStarted = false;
+    return;
+  }
+
+  const now = audioCtx.currentTime;
+  const fadeTime = fade ? 0.6 : 0.02;
+
+  if (ambientMasterGain) {
+    try {
+      const current = Math.max(ambientMasterGain.gain.value, 0.0001);
+      ambientMasterGain.gain.cancelScheduledValues(now);
+      ambientMasterGain.gain.setValueAtTime(current, now);
+      ambientMasterGain.gain.linearRampToValueAtTime(0.0001, now + fadeTime);
+    } catch (e) {}
+  }
+
+  activeAmbientNodes.forEach(n => {
+    try { n.stop(now + fadeTime + 0.05); } catch (e) {}
+  });
+
+  setTimeout(() => {
+    activeAmbientNodes = [];
+    ambientStarted = false;
+  }, Math.ceil((fadeTime + 0.08) * 1000));
+}
+
+function sliderToLevel(value, center) {
+  return center * (Math.max(1, Number(value)) / 50);
+}
+
+function levelToSlider(level, center) {
+  return Math.max(1, Math.min(100, Math.round((level / center) * 50)));
+}
+
+
+const ICON_SPEAKER = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+  <path d="M15 9a4 4 0 0 1 0 6"/>
+  <path d="M18 6a8 8 0 0 1 0 12"/>
+</svg>`;
+
+const ICON_MUTED = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+  <line x1="16" y1="9" x2="21" y2="14"/>
+  <line x1="21" y1="9" x2="16" y2="14"/>
+</svg>`;
+
+function setSvgVisible(el, visible) {
+  if (!el) return;
+  el.hidden = !visible;
+  el.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  el.style.display = visible ? 'block' : 'none';
+}
+
+function refreshSoundUi() {
+  const uiSlider = document.getElementById('uiVolRange');
+  const ambSlider = document.getElementById('ambVolRange');
+  const uiLabel = document.getElementById('uiVolLabel');
+  const ambLabel = document.getElementById('ambVolLabel');
+
+  const musicSlot = document.getElementById('musicIconSlot');
+const sfxSlot = document.getElementById('sfxIconSlot');
+
+if (musicSlot) {
+  musicSlot.innerHTML = soundState.musicMuted ? ICON_MUTED : ICON_SPEAKER;
+}
+
+if (sfxSlot) {
+  sfxSlot.innerHTML = soundState.sfxMuted ? ICON_MUTED : ICON_SPEAKER;
+}
+}
+
+function handleVisibilityAudio() {
+  if (document.hidden || !document.hasFocus()) {
+    ambientWasPlayingBeforeHide = ambientStarted && !soundState.musicMuted;
+    if (ambientStarted) stopAmbient(true);
+  } else if (ambientWasPlayingBeforeHide && !soundState.musicMuted) {
+    ambientWasPlayingBeforeHide = false;
+    if (audioUnlocked) startAmbient();
+  }
+}
+
+document.addEventListener('visibilitychange', handleVisibilityAudio);
+window.addEventListener('blur', handleVisibilityAudio);
+window.addEventListener('focus', handleVisibilityAudio);
+
+document.addEventListener('DOMContentLoaded', () => {
+  const musicMuteBtn = document.getElementById('musicMuteBtn');
+  const sfxMuteBtn = document.getElementById('sfxMuteBtn');
+
+  musicMuteBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    soundState.musicMuted = !soundState.musicMuted;
+    if (soundState.musicMuted) {
+      ambientWasPlayingBeforeHide = false;
+      stopAmbient(true);
+    } else {
+      
+      startAmbient();
+    }
+    refreshSoundUi();
+    sfxButton();
+  });
+
+  sfxMuteBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    soundState.sfxMuted = !soundState.sfxMuted;
+    refreshSoundUi();
+    if (!soundState.sfxMuted) sfxButton();
+  });
+
+  document.getElementById('ambVolRange')?.addEventListener('input', e => {
+    soundState.ambSaved = sliderToLevel(e.target.value, 0.08);
+    
+    if (ambientMasterGain && !soundState.musicMuted) {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      ambientMasterGain.gain.cancelScheduledValues(now);
+      ambientMasterGain.gain.setValueAtTime(Math.max(0.0001, ambientMasterGain.gain.value), now);
+      ambientMasterGain.gain.linearRampToValueAtTime(soundState.musicMuted ? 0 : soundState.ambSaved, now + 0.08);
+    }
+    refreshSoundUi();
+  });
+
+  document.getElementById('uiVolRange')?.addEventListener('input', e => {
+    soundState.uiSaved = sliderToLevel(e.target.value, 0.10);
+    
+    refreshSoundUi();
+  });
+
+  refreshSoundUi();
+
+
+  const c = document.getElementById('board');
+  c?.addEventListener('pointerdown', () => {
+    unlockAudio();
+    if (!ambientStarted && !soundState.musicMuted) {
+      startAmbient();
+    }
+    sfxDrawStart();
+  });
+  c?.addEventListener('pointerup', sfxDrawEnd);
+});
+</script>
+</body>
+</html>
